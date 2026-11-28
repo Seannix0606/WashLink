@@ -37,6 +37,8 @@ export function Avatar({
         <img
           src={imageUrl}
           alt={fullName}
+          // Google profile pictures can refuse requests that carry a referrer; none is needed anyway.
+          referrerPolicy="no-referrer"
           className="h-full w-full object-cover"
         />
       ) : (

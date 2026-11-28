@@ -1,22 +1,15 @@
-import type {
-  ApplicationUserRole,
-  AuthenticatedUser,
-} from '../../domain/models/AuthenticatedUser'
+import type { AuthenticatedUser } from '../../domain/models/AuthenticatedUser'
 import type {
   ProfileRepository,
   UpdateProfileInput,
 } from '../../domain/repositories/ProfileRepository'
 import { getSupabaseClient } from '../supabase/supabaseClient'
 import { toUserFacingError } from '../supabase/supabaseErrorMessages'
-
-interface ProfileRow {
-  id: string
-  role: ApplicationUserRole
-  full_name: string
-  phone_number: string
-}
-
-const supabaseProfileSelectColumns = 'id, role, full_name, phone_number'
+import {
+  authenticatedUserProfileColumns,
+  toAuthenticatedUser,
+  type AuthenticatedUserProfileRow,
+} from './authenticatedUserProfile'
 
 export class SupabaseProfileRepository implements ProfileRepository {
   public async updateProfile(
@@ -41,14 +34,12 @@ export class SupabaseProfileRepository implements ProfileRepository {
       .from('profiles')
       .update(updatePayload)
       .eq('id', userIdentifier)
-      .select(supabaseProfileSelectColumns)
+      .select(authenticatedUserProfileColumns)
       .single()
 
     if (profileError) {
       throw toUserFacingError(profileError, 'Could not update your profile. Please try again.')
     }
-
-    const profileRow = profileData as ProfileRow
 
     const {
       data: { session },
@@ -59,12 +50,6 @@ export class SupabaseProfileRepository implements ProfileRepository {
       throw toUserFacingError(sessionError, 'Could not read your session. Sign in again.')
     }
 
-    return {
-      userIdentifier: profileRow.id,
-      emailAddress: session?.user.email ?? '',
-      role: profileRow.role,
-      fullName: profileRow.full_name,
-      phoneNumber: profileRow.phone_number,
-    }
+    return toAuthenticatedUser(profileData as AuthenticatedUserProfileRow, session?.user)
   }
 }

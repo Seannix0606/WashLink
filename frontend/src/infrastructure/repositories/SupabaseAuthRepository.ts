@@ -1,4 +1,4 @@
-import { homeLocationToSignUpData } from '@washlink/shared'
+import { createB2cApi, homeLocationToSignUpData, socialSignInErrorMessage, type B2cSupabaseClient } from '@washlink/shared'
 import type {
   AuthChangeEvent,
   AuthError,
@@ -7,11 +7,11 @@ import type {
 } from '@supabase/supabase-js'
 import { DuplicateAccountError } from '../../domain/errors/DuplicateAccountError'
 import type {
-  ApplicationUserRole,
   AuthenticatedUser,
   SignUpRole,
 } from '../../domain/models/AuthenticatedUser'
 import type {
+  AccountSetupInput,
   AuthRepository,
   ChangePasswordInput,
   SendPasswordResetEmailInput,
@@ -20,6 +20,11 @@ import type {
 } from '../../domain/repositories/AuthRepository'
 import { getSupabaseClient } from '../supabase/supabaseClient'
 import { toUserFacingError } from '../supabase/supabaseErrorMessages'
+import {
+  authenticatedUserProfileColumns,
+  toAuthenticatedUser,
+  type AuthenticatedUserProfileRow,
+} from './authenticatedUserProfile'
 
 function isDuplicateAccountAuthError(authError: AuthError): boolean {
   return (
@@ -54,13 +59,6 @@ function toUserFacingSignInMessage(authError: AuthError): string {
     return 'Too many sign-in attempts. Please wait a moment, then try again.'
   }
   return 'Could not sign in. Please try again.'
-}
-
-interface ProfileRow {
-  id: string
-  role: ApplicationUserRole
-  full_name: string
-  phone_number: string
 }
 
 export class SupabaseAuthRepository implements AuthRepository {
@@ -105,6 +103,34 @@ export class SupabaseAuthRepository implements AuthRepository {
 
     if (error) {
       throw new Error(toUserFacingSignInMessage(error))
+    }
+  }
+
+  public async signInWithGoogle(redirectToUrl: string): Promise<void> {
+    // Supabase Auth's own Google provider. Google returns to Supabase, which creates or links the account (a verified Google
+    // email joins an existing account with that email) and sends the browser back to redirectToUrl. select_account lets
+    // someone with several Google accounts choose one instead of being signed in with the last one silently.
+    const { error } = await getSupabaseClient().auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: redirectToUrl, queryParams: { prompt: 'select_account' } },
+    })
+    if (error) {
+      throw new Error(socialSignInErrorMessage(null, error.code ?? null, error.message))
+    }
+  }
+
+  public async completeAccountSetup(accountSetupInput: AccountSetupInput): Promise<void> {
+    const supabaseClient = getSupabaseClient()
+    // The database checks the account type (washer only while washer sign-up is open), the name and the phone, and runs once.
+    await createB2cApi(supabaseClient as unknown as B2cSupabaseClient).completeAccountSetup({
+      role: accountSetupInput.role,
+      fullName: accountSetupInput.fullName,
+      phoneNumber: accountSetupInput.phoneNumber,
+    })
+    if (accountSetupInput.role === 'customer' && accountSetupInput.homeLocation !== undefined) {
+      // Same path as a home chosen at email sign-up: the customer page saves it as their Home address on first load. If this
+      // fails the account is still set up, and the customer can add Home from their page.
+      await supabaseClient.auth.updateUser({ data: homeLocationToSignUpData(accountSetupInput.homeLocation) }).catch(() => undefined)
     }
   }
 
@@ -205,7 +231,7 @@ export class SupabaseAuthRepository implements AuthRepository {
   private async fetchAuthenticatedUserProfile(user: User): Promise<AuthenticatedUser> {
     const { data, error } = await getSupabaseClient()
       .from('profiles')
-      .select('id, role, full_name, phone_number')
+      .select(authenticatedUserProfileColumns)
       .eq('id', user.id)
       .single()
 
@@ -213,15 +239,7 @@ export class SupabaseAuthRepository implements AuthRepository {
       throw toUserFacingError(error, 'Could not load your account profile. Please try again.')
     }
 
-    const profileRow = data as ProfileRow
-
     // S5: the role always comes from the profiles row, never from user.user_metadata.role.
-    return {
-      userIdentifier: profileRow.id,
-      emailAddress: user.email ?? '',
-      role: profileRow.role,
-      fullName: profileRow.full_name,
-      phoneNumber: profileRow.phone_number,
-    }
+    return toAuthenticatedUser(data as AuthenticatedUserProfileRow, user)
   }
 }

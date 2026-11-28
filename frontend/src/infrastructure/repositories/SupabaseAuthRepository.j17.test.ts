@@ -55,7 +55,8 @@ describe('SupabaseAuthRepository (J17 authorization)', () => {
       await new SupabaseAuthRepository().getCurrentSessionUserWithProfile()
 
     expect(authenticatedUser?.role).toBe('worker')
-    expect(recordedProfileQueries[0]).toEqual(['profiles', 'id, role, full_name, phone_number'])
+    // SSO-1 adds whether a Google account has finished its setup, and its picture; role still comes only from profiles.
+    expect(recordedProfileQueries[0]).toEqual(['profiles', 'id, role, full_name, phone_number, sign_up_completed_at, avatar_url'])
     expect(recordedProfileQueries[1]).toEqual(['eq', 'id', testWorkerUserIdentifier])
   })
 })

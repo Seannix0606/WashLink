@@ -1,6 +1,7 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
 import type { AuthenticatedUser } from '../../domain/models/AuthenticatedUser'
 import type {
+  AccountSetupInput,
   AuthRepository,
   ChangePasswordInput,
   SendPasswordResetEmailInput,
@@ -25,6 +26,14 @@ export class AuthService {
 
   public async signIn(emailAddress: string, password: string): Promise<void> {
     await this.authRepository.signIn(emailAddress, password)
+  }
+
+  public async signInWithGoogle(redirectToUrl: string): Promise<void> {
+    await this.authRepository.signInWithGoogle(redirectToUrl)
+  }
+
+  public async completeAccountSetup(accountSetupInput: AccountSetupInput): Promise<void> {
+    await this.authRepository.completeAccountSetup(accountSetupInput)
   }
 
   public async signOut(): Promise<void> {

@@ -1,3 +1,5 @@
+import type { SignInMethods } from '@washlink/shared'
+
 export type ApplicationUserRole =
   | 'customer'
   | 'owner'
@@ -13,4 +15,13 @@ export interface AuthenticatedUser {
   readonly role: ApplicationUserRole
   readonly fullName: string
   readonly phoneNumber: string
+  /**
+   * False only for an account made with Google that has not finished its details yet (phone number and account type).
+   * Every email sign-up and every account that existed before Google sign-in counts as finished.
+   */
+  readonly isAccountSetupComplete: boolean
+  /** The Google profile picture, when the account was made with Google. */
+  readonly avatarUrl: string | null
+  /** Whether the person can sign in with a password, with Google, or both. */
+  readonly signInMethods: SignInMethods
 }

@@ -141,20 +141,24 @@ export function ProfileEditorCard({
             Security
           </h3>
           <p className="text-xs text-[var(--color-ink-500)]">
-            Keep your account safe with a strong, unique password.
+            {authenticatedUser.signInMethods.hasPassword
+              ? 'Keep your account safe with a strong, unique password.'
+              : 'You sign in with Google. Keep your Google account secure, for example with 2-Step Verification.'}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          leadingIcon={<KeyRound className="h-4 w-4" />}
-          onClick={(): void => {
-            setIsChangePasswordOpen(true)
-          }}
-        >
-          Change password
-        </Button>
+        {authenticatedUser.signInMethods.hasPassword ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            leadingIcon={<KeyRound className="h-4 w-4" />}
+            onClick={(): void => {
+              setIsChangePasswordOpen(true)
+            }}
+          >
+            Change password
+          </Button>
+        ) : null}
       </div>
 
       {isChangePasswordOpen ? (

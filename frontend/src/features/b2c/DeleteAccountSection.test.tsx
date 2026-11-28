@@ -6,6 +6,7 @@ import { DeleteAccountSection } from './DeleteAccountSection'
 const mocks = vi.hoisted(() => ({
   deleteMyAccount: vi.fn(),
   signInWithPassword: vi.fn(),
+  signInWithOAuth: vi.fn(),
   signOut: vi.fn(),
   getSession: vi.fn(),
 }))
@@ -15,9 +16,18 @@ vi.mock('./b2cApiClient', () => ({
 }))
 vi.mock('../../infrastructure/supabase/supabaseClient', () => ({
   getSupabaseClient: (): unknown => ({
-    auth: { getSession: mocks.getSession, signInWithPassword: mocks.signInWithPassword, signOut: mocks.signOut },
+    auth: { getSession: mocks.getSession, signInWithPassword: mocks.signInWithPassword, signInWithOAuth: mocks.signInWithOAuth, signOut: mocks.signOut },
   }),
 }))
+
+function tokenSignedInWithGoogle(secondsAgo: number): string {
+  const encode = (value: unknown): string => btoa(JSON.stringify(value)).replace(/=+$/, '')
+  return `${encode({ alg: 'HS256' })}.${encode({ amr: [{ method: 'oauth', timestamp: Math.floor(Date.now() / 1000) - secondsAgo }] })}.sig`
+}
+
+function googleOnlySession(secondsAgo: number): unknown {
+  return { data: { session: { access_token: tokenSignedInWithGoogle(secondsAgo), user: { email: 'gina@gmail.com', app_metadata: { providers: ['google'] } } } } }
+}
 
 async function confirmWith(password: string): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: 'Delete account' }))
@@ -88,6 +98,40 @@ describe('delete account', () => {
     await confirmWith('correct-password')
     expect(await screen.findByRole('alert')).toHaveTextContent(refusal)
     expect(mocks.signOut).not.toHaveBeenCalled()
+  })
+
+  describe('an account that signs in only with Google', () => {
+    it('asks for a Google confirmation instead of a password', async () => {
+      mocks.getSession.mockResolvedValue(googleOnlySession(3600))
+      mocks.signInWithOAuth.mockResolvedValue({ data: {}, error: null })
+      render(<DeleteAccountSection />)
+      await userEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirm with Google' }))
+      expect(screen.queryByLabelText(/Enter your password/)).toBeNull()
+      expect(mocks.signInWithOAuth).toHaveBeenCalledWith(expect.objectContaining({ provider: 'google' }))
+      expect(mocks.deleteMyAccount).not.toHaveBeenCalled()
+    })
+
+    it('deletes straight after a fresh Google sign-in, then clears the session', async () => {
+      mocks.getSession.mockResolvedValue(googleOnlySession(30))
+      render(<DeleteAccountSection />)
+      await userEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Permanently delete my account' }))
+      await waitFor(() => { expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' }) })
+      expect(mocks.deleteMyAccount).toHaveBeenCalledTimes(1)
+      expect(mocks.signInWithPassword).not.toHaveBeenCalled()
+    })
+
+    it('explains when the server finds the Google confirmation too old', async () => {
+      mocks.getSession.mockResolvedValue(googleOnlySession(30))
+      mocks.deleteMyAccount.mockRejectedValue(new Error('Enter your password again to delete this account.'))
+      render(<DeleteAccountSection />)
+      await userEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Permanently delete my account' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Confirm with Google again')
+      expect(screen.getByRole('button', { name: 'Confirm with Google' })).toBeInTheDocument()
+      expect(mocks.signOut).not.toHaveBeenCalled()
+    })
   })
 
   it('signs in with the password before asking the server to delete, so the call carries the fresh token', async () => {

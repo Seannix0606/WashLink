@@ -27,10 +27,22 @@ export interface SendPasswordResetEmailInput {
   readonly redirectToUrl: string
 }
 
+/** What an account made with Google adds once: Google gives a name and email, but no phone number or account type. */
+export interface AccountSetupInput {
+  readonly role: SignUpRole
+  readonly fullName: string
+  readonly phoneNumber: string
+  /** Customers only: saved as their Home address, the same way as a home chosen at email sign-up. */
+  readonly homeLocation?: HomeLocation
+}
+
 export interface AuthRepository {
   /** Throws DuplicateAccountError when the email already has an account. */
   signUp(signUpInput: SignUpInput, role: SignUpRole): Promise<SignUpOutcome>
   signIn(emailAddress: string, password: string): Promise<void>
+  /** Sends the browser to Google through Supabase Auth; it comes back to redirectToUrl signed in, or with an error. */
+  signInWithGoogle(redirectToUrl: string): Promise<void>
+  completeAccountSetup(accountSetupInput: AccountSetupInput): Promise<void>
   signOut(): Promise<void>
   getCurrentSessionUserWithProfile(): Promise<AuthenticatedUser | null>
   changePassword(changePasswordInput: ChangePasswordInput): Promise<void>

@@ -44,9 +44,11 @@ interface ButtonProps {
   readonly isLoading?: boolean
   readonly isDisabled?: boolean
   readonly accessibilityHint?: string
+  /** Shown before the label, for example a brand logo. Replaced by the spinner while loading. */
+  readonly icon?: ReactNode
 }
 
-export function Button({ label, onPress, variant = 'primary', isLoading = false, isDisabled = false, accessibilityHint }: ButtonProps): ReactElement {
+export function Button({ label, onPress, variant = 'primary', isLoading = false, isDisabled = false, accessibilityHint, icon }: ButtonProps): ReactElement {
   const disabled = isLoading || isDisabled
   return (
     <Pressable
@@ -58,7 +60,7 @@ export function Button({ label, onPress, variant = 'primary', isLoading = false,
       onPress={onPress}
       style={({ pressed }) => [styles.button, buttonVariants[variant], disabled && styles.disabled, pressed && styles.pressed]}
     >
-      {isLoading ? <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? '#ffffff' : colors.brand700} /> : null}
+      {isLoading ? <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? '#ffffff' : colors.brand700} /> : icon ?? null}
       <Text style={variant === 'primary' || variant === 'danger' ? styles.buttonTextLight : styles.buttonText}>{label}</Text>
     </Pressable>
   )

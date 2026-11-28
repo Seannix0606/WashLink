@@ -1,6 +1,7 @@
 import { Link, Redirect } from 'expo-router'
 import { useState, type ReactElement } from 'react'
 import { supabase } from '../src/lib/api'
+import { GoogleSignInButton } from '../src/features/GoogleSignInButton'
 import { useAuth } from '../src/lib/AuthProvider'
 import { Body, Button, Field, Notice, Screen, Title } from '../src/ui'
 
@@ -40,6 +41,7 @@ export default function SignIn(): ReactElement {
     <Screen>
       <Title>Welcome back</Title>
       <Body>Sign in to book a wash or manage your work.</Body>
+      <GoogleSignInButton />
       <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="username" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" />
       <Notice tone="error" message={error} />

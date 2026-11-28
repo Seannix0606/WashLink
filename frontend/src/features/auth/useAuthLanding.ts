@@ -1,5 +1,11 @@
-import { useState, type SyntheticEvent } from 'react'
-import { completeHomeLocation, emptyHomeLocationDraft, homeLocationProblem, type HomeLocationDraft } from '@washlink/shared'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import {
+  completeHomeLocation,
+  emptyHomeLocationDraft,
+  homeLocationProblem,
+  SOCIAL_SIGN_IN_MESSAGES,
+  type HomeLocationDraft,
+} from '@washlink/shared'
 import { applicationToast } from '../../presentation/design/ui'
 import { useAuthenticatedUser } from '../../presentation/auth/AuthenticatedUserContext'
 import { DuplicateAccountError } from '../../domain/errors/DuplicateAccountError'
@@ -24,6 +30,8 @@ interface UseAuthLandingResult {
   readonly signUpFeedback: SignUpFeedback | null
   readonly isPasswordVisible: boolean
   readonly isSubmitting: boolean
+  /** True from the click until the browser has left for Google (the button ignores further clicks meanwhile). */
+  readonly isGoogleRedirecting: boolean
   readonly isForgotPasswordOpen: boolean
   readonly setActiveAuthTab: (nextTab: AuthTab) => void
   readonly setEmailAddress: (nextEmail: string) => void
@@ -36,10 +44,48 @@ interface UseAuthLandingResult {
   readonly setIsForgotPasswordOpen: (isOpen: boolean) => void
   readonly handleSignInSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
   readonly handleSignUpSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
+  readonly handleGoogleSignIn: () => Promise<void>
 }
 
 export function useAuthLanding(): UseAuthLandingResult {
-  const { signIn, signUpCustomer, signUpOwner, signUpWorker } = useAuthenticatedUser()
+  const { signIn, signInWithGoogle, signUpCustomer, signUpOwner, signUpWorker } = useAuthenticatedUser()
+  const [isGoogleRedirecting, setIsGoogleRedirecting] = useState<boolean>(false)
+  // A ref as well as state, so two quick clicks cannot both start a redirect before React re-renders.
+  const isGoogleRequestPendingRef = useRef<boolean>(false)
+
+  useEffect(() => {
+    // Coming back with the browser's Back button can restore this page from the cache with the button still busy.
+    const resetAfterBack = (event: PageTransitionEvent): void => {
+      if (event.persisted) {
+        isGoogleRequestPendingRef.current = false
+        setIsGoogleRedirecting(false)
+      }
+    }
+    window.addEventListener('pageshow', resetAfterBack)
+    return (): void => {
+      window.removeEventListener('pageshow', resetAfterBack)
+    }
+  }, [])
+
+  const handleGoogleSignIn = async (): Promise<void> => {
+    if (isGoogleRequestPendingRef.current) {
+      return
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      applicationToast.error(SOCIAL_SIGN_IN_MESSAGES.offline)
+      return
+    }
+    isGoogleRequestPendingRef.current = true
+    setIsGoogleRedirecting(true)
+    try {
+      // On success the browser leaves for Google, so the button stays busy until the page changes.
+      await signInWithGoogle()
+    } catch (error) {
+      isGoogleRequestPendingRef.current = false
+      setIsGoogleRedirecting(false)
+      applicationToast.error(error instanceof Error ? error.message : SOCIAL_SIGN_IN_MESSAGES.generic)
+    }
+  }
   const [activeAuthTab, setActiveAuthTabState] = useState<AuthTab>('signIn')
   const [emailAddress, setEmailAddress] = useState<string>('')
   const [password, setPassword] = useState<string>('')
@@ -144,6 +190,7 @@ export function useAuthLanding(): UseAuthLandingResult {
     signUpFeedback,
     isPasswordVisible,
     isSubmitting,
+    isGoogleRedirecting,
     isForgotPasswordOpen,
     setActiveAuthTab,
     setEmailAddress,
@@ -161,5 +208,6 @@ export function useAuthLanding(): UseAuthLandingResult {
     setIsForgotPasswordOpen,
     handleSignInSubmit,
     handleSignUpSubmit,
+    handleGoogleSignIn,
   }
 }

@@ -5,7 +5,7 @@ import { useAuth } from '../src/lib/AuthProvider'
 import { Body, Button, colors, Screen } from '../src/ui'
 
 export default function Index(): ReactElement {
-  const { isLoading, session, role, profileError, reloadProfile, signOut } = useAuth()
+  const { isLoading, session, role, isAccountSetupComplete, profileError, reloadProfile, signOut } = useAuth()
   if (isLoading) {
     return (
       <View accessibilityLabel="Loading" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -24,6 +24,10 @@ export default function Index(): ReactElement {
         <Button label="Sign out" variant="ghost" onPress={(): void => void signOut()} />
       </Screen>
     )
+  }
+  // An account made with Google adds its phone number and account type once, before anything else.
+  if (!isAccountSetupComplete) {
+    return <Redirect href="/complete-account" />
   }
   if (role === 'worker') {
     return <Redirect href="/worker" />

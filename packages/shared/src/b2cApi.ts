@@ -216,6 +216,10 @@ export function createB2cApi(client: B2cSupabaseClient) {
     deleteMyAccount: async (): Promise<void> => {
       await run(client.rpc('delete_my_account'))
     },
+    /** Finishes an account made with Google, once. The database checks the account type, name and phone. */
+    completeAccountSetup: async (input: { readonly role: 'customer' | 'owner' | 'worker'; readonly fullName: string; readonly phoneNumber: string }): Promise<void> => {
+      await run(client.rpc('finish_account_setup', { p_role: input.role, p_full_name: input.fullName.trim(), p_phone_number: input.phoneNumber.trim() }))
+    },
     registerPushToken: async (token: string, platform: 'ios' | 'android'): Promise<void> => {
       await run(client.rpc('register_device_push_token', { p_token: token, p_platform: platform }))
     },

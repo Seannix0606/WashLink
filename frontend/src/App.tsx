@@ -5,6 +5,7 @@ import {
   AuthenticatedUserProvider,
   useAuthenticatedUser,
 } from './presentation/auth/AuthenticatedUserContext'
+import { useSocialSignInRedirectMessage } from './presentation/auth/useSocialSignInRedirectMessage'
 import { ApplicationToaster } from './presentation/design/ui'
 import { AdminIdleSignOut } from './presentation/auth/AdminIdleSignOut'
 import { ErrorBoundary } from './presentation/components/ErrorBoundary'
@@ -27,6 +28,9 @@ const ResetPasswordPage = lazy(async () => ({
 }))
 const SuperAdminDashboardPage = lazy(async () => ({
   default: (await import('./presentation/pages/SuperAdminDashboardPage')).SuperAdminDashboardPage,
+}))
+const CompleteAccountPage = lazy(async () => ({
+  default: (await import('./features/auth/CompleteAccountPage')).CompleteAccountPage,
 }))
 
 const PublicEntryPage = lazy(async () => {
@@ -93,6 +97,9 @@ function AppContent(): ReactElement {
     isPasswordRecoveryInProgress,
   } = useAuthenticatedUser()
 
+  // A Google sign-in that came back with an error (cancelled, not available, account conflict...).
+  useSocialSignInRedirectMessage()
+
   if (isInitializingAuthState) {
     return createElement(PageLoadingFallback)
   }
@@ -110,6 +117,15 @@ function AppContent(): ReactElement {
       Suspense,
       { fallback: createElement(PageLoadingFallback) },
       createElement(featureFlags.isB2cEnabled ? PublicEntryPage : AuthLandingPage),
+    )
+  }
+
+  // An account made with Google adds its phone number and account type once, before any dashboard.
+  if (!authenticatedUser.isAccountSetupComplete) {
+    return createElement(
+      Suspense,
+      { fallback: createElement(PageLoadingFallback) },
+      createElement(CompleteAccountPage),
     )
   }
 

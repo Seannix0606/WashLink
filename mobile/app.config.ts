@@ -29,6 +29,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    'expo-web-browser',
     'expo-notifications',
     ['expo-location', { locationWhenInUsePermission: 'WashLink uses your location to help you pin where your vehicle is, or where you start work.' }],
     ['expo-image-picker', {

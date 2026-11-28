@@ -64,6 +64,9 @@ export function UserAccountMenu(): ReactElement | null {
     return null
   }
 
+  // The Google profile picture, when the account was made with Google; initials otherwise.
+  const avatarImage = authenticatedUser.avatarUrl !== null ? { imageUrl: authenticatedUser.avatarUrl } : {}
+
   const handleSignOutClicked = async (): Promise<void> => {
     setIsMenuOpen(false)
     await signOut()
@@ -90,7 +93,7 @@ export function UserAccountMenu(): ReactElement | null {
         aria-expanded={isMenuOpen}
         className="flex items-center gap-2 rounded-full p-1 pr-1 transition-colors hover:bg-white/10 sm:pr-3"
       >
-        <Avatar fullName={authenticatedUser.fullName} size="sm" />
+        <Avatar fullName={authenticatedUser.fullName} {...avatarImage} size="sm" />
         <span className="hidden text-sm font-medium text-[var(--color-on-harbor)] sm:inline">
           {authenticatedUser.fullName.split(' ')[0]}
         </span>
@@ -106,7 +109,7 @@ export function UserAccountMenu(): ReactElement | null {
         >
           <div className="border-b border-[var(--color-card-border)] p-4">
             <div className="flex items-center gap-3">
-              <Avatar fullName={authenticatedUser.fullName} size="md" />
+              <Avatar fullName={authenticatedUser.fullName} {...avatarImage} size="md" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[var(--color-ink-900)]">
                   {authenticatedUser.fullName}
@@ -145,7 +148,7 @@ export function UserAccountMenu(): ReactElement | null {
             <History className="h-4 w-4 text-[var(--color-ink-500)]" />
             {activityMenuLabel}
           </button>
-          <button
+          {authenticatedUser.signInMethods.hasPassword ? (<button
             type="button"
             role="menuitem"
             onClick={handleChangePasswordClicked}
@@ -153,7 +156,11 @@ export function UserAccountMenu(): ReactElement | null {
           >
             <KeyRound className="h-4 w-4 text-[var(--color-ink-500)]" />
             Change password
-          </button>
+          </button>) : (
+            <p className="border-b border-[var(--color-card-border)] px-4 py-3 text-xs text-[var(--color-ink-500)]">
+              You sign in with Google, so there is no WashLink password to change.
+            </p>
+          )}
           <button
             type="button"
             role="menuitem"

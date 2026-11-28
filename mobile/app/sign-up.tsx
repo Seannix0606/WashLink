@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 import { useState, type ReactElement } from 'react'
 import { supabase } from '../src/lib/api'
+import { GoogleSignInButton } from '../src/features/GoogleSignInButton'
 import { featureFlags } from '../src/lib/featureFlags'
 import { Body, Button, Choice, Field, Notice, Screen, Title } from '../src/ui'
 
@@ -40,6 +41,10 @@ export default function SignUp(): ReactElement {
   return (
     <Screen>
       <Title>Create your account</Title>
+      <GoogleSignInButton
+        note="With Google, you add your phone number and account type in the next step."
+        onSignedIn={(): void => { router.replace('/') }}
+      />
       {featureFlags.isWasherSignUpEnabled ? (
         <>
           <Body>How will you use WashLink?</Body>

@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
+import { signInMethodsFrom, type SignInMethods } from '@washlink/shared'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react'
 import { supabase } from './api'
 import { unregisterPush } from '../push/pushNotifications'
@@ -10,6 +11,9 @@ interface AuthValue {
   readonly session: Session | null
   readonly role: AccountRole | null
   readonly fullName: string
+  /** False only for an account made with Google that has not added its phone number and account type yet. */
+  readonly isAccountSetupComplete: boolean
+  readonly signInMethods: SignInMethods
   readonly profileError: boolean
   readonly reloadProfile: () => void
   readonly signOut: () => Promise<void>
@@ -22,6 +26,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }): Re
   const [isSessionLoading, setIsSessionLoading] = useState(true)
   const [role, setRole] = useState<AccountRole | null>(null)
   const [fullName, setFullName] = useState('')
+  const [isAccountSetupComplete, setIsAccountSetupComplete] = useState(true)
   const [profileError, setProfileError] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
   const userId = session?.user.id ?? null
@@ -40,11 +45,12 @@ export function AuthProvider({ children }: { readonly children: ReactNode }): Re
     if (userId === null) {
       setRole(null)
       setFullName('')
+      setIsAccountSetupComplete(true)
       return
     }
     let isCurrent = true
     setProfileError(false)
-    void supabase.from('profiles').select('role, full_name').eq('id', userId).maybeSingle().then(({ data, error }) => {
+    void supabase.from('profiles').select('role, full_name, sign_up_completed_at').eq('id', userId).maybeSingle().then(({ data, error }) => {
       if (!isCurrent) {
         return
       }
@@ -54,6 +60,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }): Re
       }
       setRole(data.role as AccountRole)
       setFullName(String(data.full_name ?? ''))
+      setIsAccountSetupComplete(data.sign_up_completed_at !== null)
     })
     return (): void => { isCurrent = false }
   }, [userId, reloadCount])
@@ -63,11 +70,14 @@ export function AuthProvider({ children }: { readonly children: ReactNode }): Re
     await supabase.auth.signOut()
   }, [])
 
+  const providers: unknown = (session?.user.app_metadata as { readonly providers?: unknown } | undefined)?.providers
+  const signInMethods = useMemo(() => signInMethodsFrom(Array.isArray(providers) ? providers : undefined), [providers])
+
   const value = useMemo<AuthValue>(() => ({
     isLoading: isSessionLoading || (userId !== null && role === null && !profileError),
-    session, role, fullName, profileError, signOut,
+    session, role, fullName, isAccountSetupComplete, signInMethods, profileError, signOut,
     reloadProfile: (): void => { setReloadCount((count) => count + 1) },
-  }), [isSessionLoading, userId, role, profileError, session, fullName, signOut])
+  }), [isSessionLoading, userId, role, profileError, session, fullName, isAccountSetupComplete, signInMethods, signOut])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

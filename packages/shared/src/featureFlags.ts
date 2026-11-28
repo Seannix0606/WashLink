@@ -12,6 +12,11 @@ export interface FeatureFlags {
    * itself. The database closes washer sign-up separately (platform_settings.washer_signup_open), so turn both on together.
    */
   readonly isWasherSignUpEnabled: boolean
+  /**
+   * "Continue with Google" on the sign-in and sign-up screens. Off unless explicitly turned on: turn it on only after the
+   * Google provider is enabled in Supabase Auth (docs/b2c/GOOGLE_SIGN_IN.md), or the button leads to an error.
+   */
+  readonly isGoogleSignInEnabled: boolean
 }
 
 type EnvironmentReader = (name: string) => string | undefined
@@ -21,5 +26,6 @@ export function readFeatureFlags(readEnvironment: EnvironmentReader): FeatureFla
     isB2bEnabled: readEnvironment('FEATURE_B2B') === 'true',
     isB2cEnabled: readEnvironment('FEATURE_B2C') !== 'false',
     isWasherSignUpEnabled: readEnvironment('FEATURE_WASHER_SIGNUP') === 'true',
+    isGoogleSignInEnabled: readEnvironment('FEATURE_GOOGLE_SIGN_IN') === 'true',
   }
 }

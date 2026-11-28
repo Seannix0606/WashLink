@@ -34,6 +34,7 @@ export function AuthLandingPage({ onBack }: AuthLandingPageProps = {}): ReactEle
     signUpFeedback,
     isPasswordVisible,
     isSubmitting,
+    isGoogleRedirecting,
     isForgotPasswordOpen,
     setActiveAuthTab,
     setEmailAddress,
@@ -46,7 +47,9 @@ export function AuthLandingPage({ onBack }: AuthLandingPageProps = {}): ReactEle
     setIsForgotPasswordOpen,
     handleSignInSubmit,
     handleSignUpSubmit,
+    handleGoogleSignIn,
   } = useAuthLanding()
+  const googleSignIn = { isRedirecting: isGoogleRedirecting, onPress: (): void => { void handleGoogleSignIn() } }
 
   return (
     <div className="grid min-h-[100dvh] grid-cols-1 bg-[var(--color-surface-sunken)] lg:grid-cols-2">
@@ -92,6 +95,7 @@ export function AuthLandingPage({ onBack }: AuthLandingPageProps = {}): ReactEle
                     setIsForgotPasswordOpen(true)
                   }}
                   onSubmit={handleSignInSubmit}
+                  googleSignIn={googleSignIn}
                 />
               ) : (
                 <SignUpForm
@@ -119,6 +123,7 @@ export function AuthLandingPage({ onBack }: AuthLandingPageProps = {}): ReactEle
                   }}
                   onSubmit={handleSignUpSubmit}
                   onSelectedRoleChanged={setSelectedRole}
+                  googleSignIn={googleSignIn}
                 />
               )}
             </div>

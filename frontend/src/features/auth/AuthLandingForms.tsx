@@ -5,8 +5,29 @@ import { featureFlags } from '../../application/featureFlags'
 import { Eye, EyeOff, House, Lock, Mail, Phone, User } from 'lucide-react'
 import type { SignUpRole } from '../../domain/models/AuthenticatedUser'
 import { Button, Card, IconButton, Input, Skeleton } from '../../presentation/design/ui'
+import { GoogleSignInButton, SignInMethodDivider } from './GoogleSignInButton'
 import { isRolePickerShown, RolePickerGrid } from './RolePickerGrid'
 import { SignUpFeedbackNotice, type SignUpFeedback } from './SignUpFeedbackNotice'
+
+/** "Continue with Google", shared by both forms. */
+export interface GoogleSignInOption {
+  readonly isRedirecting: boolean
+  readonly onPress: () => void
+}
+
+/** Shown only when the release flag is on, which is only after Google is enabled in Supabase Auth. */
+function GoogleSignInBlock({ googleSignIn, note }: { readonly googleSignIn: GoogleSignInOption; readonly note?: string }): ReactElement | null {
+  if (!featureFlags.isGoogleSignInEnabled) {
+    return null
+  }
+  return (
+    <div className="space-y-3">
+      <GoogleSignInButton isRedirecting={googleSignIn.isRedirecting} onPress={googleSignIn.onPress} />
+      {note !== undefined ? <p className="text-center text-xs text-[var(--color-ink-500)]">{note}</p> : null}
+      <SignInMethodDivider label="or use your email" />
+    </div>
+  )
+}
 
 // The map is only loaded when a customer signs up, so the sign-in page stays light.
 const HomeLocationField = lazy(async () => ({ default: (await import('../b2c/customer/HomeLocationField')).HomeLocationField }))
@@ -22,6 +43,7 @@ interface SignInFormProps {
   readonly onRequestSignUp: () => void
   readonly onForgotPassword: () => void
   readonly onSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
+  readonly googleSignIn: GoogleSignInOption
 }
 
 export function SignInForm({
@@ -35,6 +57,7 @@ export function SignInForm({
   onRequestSignUp,
   onForgotPassword,
   onSubmit,
+  googleSignIn,
 }: SignInFormProps): ReactElement {
   return (
     <Card className="space-y-4 p-6 shadow-[var(--shadow-card-hover)] sm:p-7">
@@ -46,6 +69,8 @@ export function SignInForm({
           {featureFlags.isB2bEnabled ? 'Sign in to book a wash or manage your shop.' : 'Sign in to book a wash or manage your work.'}
         </p>
       </header>
+
+      <GoogleSignInBlock googleSignIn={googleSignIn} />
 
       <form
         className="space-y-4"
@@ -160,6 +185,7 @@ interface SignUpFormProps {
   readonly onRequestPasswordReset: () => void
   readonly onSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
   readonly onSelectedRoleChanged: (nextRole: SignUpRole) => void
+  readonly googleSignIn: GoogleSignInOption
 }
 
 export function SignUpForm({
@@ -183,6 +209,7 @@ export function SignUpForm({
   onRequestPasswordReset,
   onSubmit,
   onSelectedRoleChanged,
+  googleSignIn,
 }: SignUpFormProps): ReactElement {
   return (
     <Card className="space-y-4 p-6 shadow-[var(--shadow-card-hover)] sm:p-7">
@@ -196,6 +223,11 @@ export function SignUpForm({
             : 'Book a professional car wash near you.'}
         </p>
       </header>
+
+      <GoogleSignInBlock
+        googleSignIn={googleSignIn}
+        note="With Google, you add your phone number and account type in the next step."
+      />
 
       {isRolePickerShown ? (
         <RolePickerGrid

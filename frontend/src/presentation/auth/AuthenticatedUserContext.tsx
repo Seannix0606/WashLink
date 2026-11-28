@@ -1,14 +1,17 @@
 /* eslint-disable react-refresh/only-export-components */
 import type { ReactElement, ReactNode } from 'react'
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AuthService } from '../../application/services/AuthService'
 import { markActive } from '../../application/session/adminIdleSession'
+import { isSignOutExpected, markSignOutExpected } from '../../application/session/expectedSignOut'
 import { ProfileService } from '../../application/services/ProfileService'
 import type { AuthenticatedUser } from '../../domain/models/AuthenticatedUser'
 import type {
+  AccountSetupInput,
   SignUpInput,
   SignUpOutcome,
 } from '../../domain/repositories/AuthRepository'
+import { applicationToast } from '../design/ui'
 import type { UpdateProfileInput } from '../../domain/repositories/ProfileRepository'
 import { SupabaseAuthRepository } from '../../infrastructure/repositories/SupabaseAuthRepository'
 import { SupabaseProfileRepository } from '../../infrastructure/repositories/SupabaseProfileRepository'
@@ -21,6 +24,9 @@ interface AuthenticatedUserContextValue {
   readonly isSignOutInProgress: boolean
   readonly isPasswordRecoveryInProgress: boolean
   signIn: (emailAddress: string, password: string) => Promise<void>
+  /** Leaves the page for Google; the person comes back to returnToUrl (default: this site's home page). */
+  signInWithGoogle: (returnToUrl?: string) => Promise<void>
+  completeAccountSetup: (accountSetupInput: AccountSetupInput) => Promise<void>
   signUpCustomer: (signUpInput: SignUpInput) => Promise<SignUpOutcome>
   signUpOwner: (signUpInput: SignUpInput) => Promise<SignUpOutcome>
   signUpWorker: (signUpInput: SignUpInput) => Promise<SignUpOutcome>
@@ -51,6 +57,8 @@ export function AuthenticatedUserProvider({
   const [isSignOutInProgress, setIsSignOutInProgress] = useState<boolean>(false)
   const [isPasswordRecoveryInProgress, setIsPasswordRecoveryInProgress] =
     useState<boolean>(false)
+  // Tells an expired or revoked session apart from a sign-out the app asked for (see expectedSignOut).
+  const hasSignedInUserRef = useRef<boolean>(false)
 
   useEffect(() => {
     let isMounted = true
@@ -59,6 +67,7 @@ export function AuthenticatedUserProvider({
       try {
         const currentSessionUser = await authService.getCurrentSessionUserWithProfile()
         if (isMounted) {
+          hasSignedInUserRef.current = currentSessionUser !== null
           setAuthenticatedUser(currentSessionUser)
         }
       } catch (error) {
@@ -79,6 +88,10 @@ export function AuthenticatedUserProvider({
             setIsPasswordRecoveryInProgress(true)
           }
           return
+        }
+        if (authChangeEvent === 'SIGNED_OUT' && hasSignedInUserRef.current && !isSignOutExpected()) {
+          // supabase-js signs out by itself when the session can no longer be refreshed (expired, revoked or deleted).
+          applicationToast.error('Your session has ended. Please sign in again.')
         }
         void loadCurrentSessionUser()
       },
@@ -102,7 +115,17 @@ export function AuthenticatedUserProvider({
       // A fresh sign-in starts the admin's 30-minute clock again (see AdminIdleSignOut).
       markActive()
       const refreshedUser = await authService.getCurrentSessionUserWithProfile()
+      hasSignedInUserRef.current = refreshedUser !== null
       setAuthenticatedUser(refreshedUser)
+    },
+    signInWithGoogle: async (returnToUrl?: string): Promise<void> => {
+      // A fresh sign-in starts the admin's 30-minute clock again when the person comes back (see AdminIdleSignOut).
+      markActive()
+      await authService.signInWithGoogle(returnToUrl ?? `${window.location.origin}/`)
+    },
+    completeAccountSetup: async (accountSetupInput: AccountSetupInput): Promise<void> => {
+      await authService.completeAccountSetup(accountSetupInput)
+      setAuthenticatedUser(await authService.getCurrentSessionUserWithProfile())
     },
     signUpCustomer: (signUpInput: SignUpInput): Promise<SignUpOutcome> =>
       authService.signUpCustomer(signUpInput),
@@ -112,8 +135,10 @@ export function AuthenticatedUserProvider({
       authService.signUpWorker(signUpInput),
     signOut: async (): Promise<void> => {
       setIsSignOutInProgress(true)
+      markSignOutExpected()
       try {
         await authService.signOut()
+        hasSignedInUserRef.current = false
         setAuthenticatedUser(null)
       } finally {
         setIsSignOutInProgress(false)
@@ -134,11 +159,13 @@ export function AuthenticatedUserProvider({
     },
     completePasswordRecovery: async (newPassword: string): Promise<void> => {
       await authService.completePasswordRecovery(newPassword)
+      markSignOutExpected()
       await authService.signOut()
       setAuthenticatedUser(null)
       setIsPasswordRecoveryInProgress(false)
     },
     dismissPasswordRecovery: async (): Promise<void> => {
+      markSignOutExpected()
       await authService.signOut()
       setAuthenticatedUser(null)
       setIsPasswordRecoveryInProgress(false)

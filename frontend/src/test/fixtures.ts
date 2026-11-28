@@ -148,6 +148,8 @@ export function createMockAuthRepository(): MockedRepository<AuthRepository> {
   return {
     signUp: vi.fn(),
     signIn: vi.fn(),
+    signInWithGoogle: vi.fn(),
+    completeAccountSetup: vi.fn(),
     signOut: vi.fn(),
     getCurrentSessionUserWithProfile: vi.fn(),
     changePassword: vi.fn(),
