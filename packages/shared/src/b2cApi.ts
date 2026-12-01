@@ -226,6 +226,13 @@ export function createB2cApi(client: B2cSupabaseClient) {
     removePushToken: async (token: string): Promise<void> => {
       await run(client.rpc('remove_device_push_token', { p_token: token }))
     },
+    /** This browser's Web Push subscription, for the signed-in account. The database accepts only the browsers' own push services. */
+    registerWebPushSubscription: async (subscription: { readonly endpoint: string; readonly p256dh: string; readonly authSecret: string }): Promise<void> => {
+      await run(client.rpc('register_web_push_subscription', { p_endpoint: subscription.endpoint, p_p256dh: subscription.p256dh, p_auth: subscription.authSecret }))
+    },
+    removeWebPushSubscription: async (endpoint: string): Promise<void> => {
+      await run(client.rpc('remove_web_push_subscription', { p_endpoint: endpoint }))
+    },
     adminSummary: async (): Promise<Row> => (await rows(client.rpc('admin_b2c_summary')))[0] ?? {},
     adminCatalog: async (): Promise<Row> => (await run(client.rpc('admin_catalog'))) as Row,
     adminSaveService: async (args: Row): Promise<void> => {

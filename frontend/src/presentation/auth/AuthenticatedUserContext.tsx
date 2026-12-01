@@ -13,6 +13,8 @@ import type {
 } from '../../domain/repositories/AuthRepository'
 import { applicationToast } from '../design/ui'
 import type { UpdateProfileInput } from '../../domain/repositories/ProfileRepository'
+import { browserPushEnvironment, stopBrowserPushBeforeSignOut } from '../../infrastructure/push/browserPush'
+import { createBrowserPushApi } from '../../infrastructure/push/browserPushApi'
 import { SupabaseAuthRepository } from '../../infrastructure/repositories/SupabaseAuthRepository'
 import { SupabaseProfileRepository } from '../../infrastructure/repositories/SupabaseProfileRepository'
 
@@ -137,6 +139,8 @@ export function AuthenticatedUserProvider({
       setIsSignOutInProgress(true)
       markSignOutExpected()
       try {
+        // While still signed in: so a shared computer stops getting this account's browser alerts.
+        await stopBrowserPushBeforeSignOut(browserPushEnvironment(), createBrowserPushApi())
         await authService.signOut()
         hasSignedInUserRef.current = false
         setAuthenticatedUser(null)

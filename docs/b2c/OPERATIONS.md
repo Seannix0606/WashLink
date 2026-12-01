@@ -122,7 +122,7 @@ The public OpenStreetMap and Nominatim services have usage policies that limit p
 
 ## Push notifications
 
-The database stores device tokens through `register_device_push_token` and queues in-app notifications. Sending to Expo's push service needs a trusted server job, and needs real devices to verify, so push is **not verified**. See `docs/b2c/ARCHITECTURE.md`.
+Job offers, booking updates and chat messages also go to phones (Expo) and browsers (Web Push) once a person has deployed `send-service-push` and set its secrets and the two Vault values. Until then nothing is sent and the apps still update while open. It has never reached a real phone or browser, so push is **not verified**. Setup, checks and limits: `docs/b2c/PUSH_NOTIFICATIONS.md`.
 
 ## Account deletion
 

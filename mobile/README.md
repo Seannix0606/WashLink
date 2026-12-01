@@ -69,9 +69,14 @@ Set these in EAS environment variables, not in source control:
 | `EAS_PROJECT_ID` | Needed for push tokens |
 | `GOOGLE_MAPS_ANDROID_API_KEY` | Android maps. Without it, the map is blank on Android |
 
+Push alerts also need FCM (Android) and APNs (iOS) credentials in EAS and a new build. The steps, and what has and hasn't been
+checked, are in `docs/b2c/PUSH_NOTIFICATIONS.md`.
+
 ## Before store release
 
 - Replace the default icon and splash with real logo files. None exist in the repository yet.
+- Add an Android notification icon (96x96, white on transparent) to the `expo-notifications` plugin in `app.config.ts`. Without
+  one, Android shows the app icon in the status bar, which can look like a plain square.
 - Confirm the bundle ID `com.washlink.app` is the one you want. It is hard to change after release.
 - Test on real Android and iPhone devices, including verification photos: camera, library, permission prompts and HEIC photos on an iPhone. None of this has run on a device.
 - `expo-image-picker` and its permission strings need a new native build. They can't ship over the air.

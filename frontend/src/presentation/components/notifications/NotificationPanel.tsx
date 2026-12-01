@@ -16,6 +16,7 @@ import {
   noUnreadNotificationsTitle,
 } from '../../utilities/notificationAreaCopy'
 import { LoadErrorNotice } from '../shared/LoadErrorNotice'
+import { BrowserAlertsCard, type BrowserAlertsCardProps } from './BrowserAlertsCard'
 import { NotificationFilterBar } from './NotificationFilterBar'
 import { NotificationListItem } from './NotificationListItem'
 
@@ -33,6 +34,8 @@ interface NotificationPanelProps {
   readonly onMarkAllReadRequested: () => void
   /** W12 (D-68) filters and paging; omitted by callers that predate W12. */
   readonly inboxPaging?: NotificationInboxPagingProps
+  /** PUSH-1: alerts for this browser, for accounts with booking events; omitted for everyone else. */
+  readonly browserAlerts?: BrowserAlertsCardProps
 }
 
 export interface NotificationInboxPagingProps {
@@ -117,7 +120,9 @@ export function NotificationPanel({
   onMarkReadRequested,
   onMarkAllReadRequested,
   inboxPaging,
+  browserAlerts,
 }: NotificationPanelProps): ReactElement {
+  const isShowingBrowserAlerts = browserAlerts !== undefined && browserAlerts.status !== 'not-configured'
   let panelContent: ReactNode
   if (isLoadingNotifications) {
     panelContent = <NotificationListSkeleton />
@@ -177,6 +182,7 @@ export function NotificationPanel({
       }
     >
       <div className="space-y-4">
+        {browserAlerts === undefined ? null : <BrowserAlertsCard {...browserAlerts} />}
         {inboxPaging === undefined ? null : (
           <div className="space-y-2">
             <NotificationFilterBar
@@ -185,7 +191,7 @@ export function NotificationPanel({
               onUnreadOnlyChange={inboxPaging.onUnreadOnlyChange}
               onAreaFilterChange={inboxPaging.onAreaFilterChange}
             />
-            <p className="text-xs text-[var(--color-ink-500)]">{inAppOnlyNoticeText}</p>
+            {isShowingBrowserAlerts ? null : <p className="text-xs text-[var(--color-ink-500)]">{inAppOnlyNoticeText}</p>}
           </div>
         )}
         {panelContent}

@@ -10,6 +10,11 @@ export function playShortNotificationChime(
   audioContextHolder: AudioContextHolder,
 ): void {
   const audioContext = getOrCreateAudioContext(audioContextHolder)
+  // Browsers start audio paused until the person has used the page; after that resume() lets the chime play. If it is still
+  // not allowed, the chime is silently skipped.
+  if (audioContext.state === 'suspended') {
+    audioContext.resume().catch(() => undefined)
+  }
   const oscillatorNode = audioContext.createOscillator()
   const gainNode = audioContext.createGain()
 

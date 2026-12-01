@@ -3,7 +3,7 @@
 -- this file when a producer emits a category, category family or key prefix the registry lacks (R1 / R2: an
 -- unregistered notice can never be dropped silently in tests). Every insert must match the registry (23514), after the
 -- W3 writer guard (42501 first); enqueue_notification_safely skips a mismatch and the business action still succeeds;
--- external delivery is fixed to never; the registry is not client readable / writable, changed only by trusted SQL and
+-- external delivery is never (PUSH-1 later lets three booking categories push); the registry is not client readable / writable, changed only by trusted SQL and
 -- not in Realtime; W4, W8 and W10 actions notify nobody. The `test.*` rows are the LOCAL TEST BASELINE registration of
 -- the W3 writer tests (test_helpers_scheduling.sql), never a migration. Local Docker stack only.
 begin;
@@ -115,7 +115,11 @@ select is((select count(*)::int from public.notification_categories where catego
           0, 'w12_registry_has_37_categories_matching_producers');
 
 -- ---------- 2) external delivery ----------
-select is((select count(*)::int from public.notification_categories where external_delivery <> 'never'), 0,
+-- PUSH-1 widened D-61: three booking categories also push to a phone or browser (pinned in j19_psh1_push_delivery). Every
+-- other category, every W3..W14 category included, stays in-app only.
+select is((select count(*)::int from public.notification_categories
+           where external_delivery <> 'never'
+             and category not in ('service_booking.request', 'service_booking.update', 'service_booking.message')), 0,
           'w12_external_delivery_is_never_and_check_refuses_other');
 select is(test_helpers.attempt($$ update public.notification_categories set external_delivery = 'email' where category = 'worker_contract' $$)
           || ',' || test_helpers.attempt($$ insert into public.notification_categories (category, source_increment, key_prefixes, recipient_kind,

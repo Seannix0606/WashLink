@@ -33,19 +33,10 @@ See `OPERATIONS.md`.
 
 ## 4. Push (optional at launch)
 
-The `send-service-push` function has never been deployed or run. Its secret comparison (`secretsMatch.ts`) has only been unit-tested under Node, not on Deno.
-
-1. Deploy the function:
-
-   ```bash
-   supabase functions deploy send-service-push --no-verify-jwt
-   ```
-
-   JWT checks are off because the webhook authenticates with its own secret.
-
-2. Set a long random `PUSH_WEBHOOK_SECRET` with `supabase secrets set`.
-3. In the Supabase dashboard, add a database webhook on `public.notifications` for inserts. Point it at the function and send the secret in an `x-webhook-secret` header.
-4. Test on a real Android phone and a real iPhone before relying on it.
+Phone and browser alerts for job offers, booking updates and chat messages. Nothing here has been deployed or run against Expo
+or a browser push service. Follow `docs/b2c/PUSH_NOTIFICATIONS.md` (migration `2026_11_30_psh_push_delivery.sql`, the Edge
+Function and its secrets, two Vault values, the VAPID keys, Expo/FCM/APNs credentials and a new mobile build). It replaces the
+dashboard webhook described here before: don't add one as well, or every alert is sent twice.
 
 Without push, the apps still update while open.
 

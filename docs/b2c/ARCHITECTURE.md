@@ -9,7 +9,7 @@ customer, washer, admin      customer, washer
                    |
        Supabase: Auth, Postgres + row rules, RPCs, Realtime, Storage
                    |
-   Maps and address lookup, Expo push (not verified), future payments
+   Maps and address lookup, Expo push and browser Web Push (not verified), future payments
 ```
 
 ## Rules that hold across platforms
@@ -59,7 +59,7 @@ Migrations `b2cl` to `b2cn` add a private bucket, document tables and a removal 
 
 ## Secrets and sessions
 
-- Web and mobile hold only the public anon key. The service role key is used only in `supabase/functions/send-service-push` and `supabase/functions/purge-worker-documents`, on the server.
+- Web and mobile hold only the public anon key (and the website the VAPID public key). The service role key and the VAPID private key are used only in `supabase/functions/send-service-push` and `supabase/functions/purge-worker-documents`, on the server.
 - Mobile keeps its session in the device keychain or keystore (`mobile/src/lib/secureSessionStorage.ts`). The browser preview uses session storage and isn't shipped to phones.
 
 ## Live updates
@@ -68,12 +68,15 @@ Realtime pushes changes on `service_bookings` and `dispatch_requests`, limited b
 
 ## Push
 
-1. A status change adds a row to `notifications`, as in-app notifications always have.
-2. A database webhook, set up by a person, calls `send-service-push`.
-3. The function looks up the recipient's tokens and sends through Expo.
-4. Tapping a notification opens a screen, but only one on the app's allowed list.
+1. A status change, a job offer or a chat message adds a row to `notifications`, as in-app notifications always have.
+2. For the three categories marked `push` in `notification_categories` (job offers, booking updates, chat messages), the trigger
+   `notifications_queue_push` hands the row to `send-service-push` through `pg_net`, with a secret from Vault.
+3. The function sends it to the recipient's phones (Expo, with sound and high priority) and browsers (Web Push, encrypted per
+   browser), and removes phones and browsers that are gone.
+4. Tapping a notification opens a screen, but only one on the app's allowed list; a browser alert always opens WashLink itself.
 
-Steps 2 to 4 have never run end to end.
+Steps 2 to 4 have never run end to end against Expo or a browser push service. Details, what was tested and every manual step:
+`docs/b2c/PUSH_NOTIFICATIONS.md`.
 
 ## FastAPI backend
 

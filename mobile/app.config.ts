@@ -30,7 +30,9 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-secure-store',
     'expo-web-browser',
-    'expo-notifications',
+    // A push without its own channel lands in "Booking updates", which sounds, instead of a silent fallback channel. The
+    // channels themselves are created by the app (src/push/pushSettings.ts). Native setting: needs a new build.
+    ['expo-notifications', { defaultChannel: 'booking-updates', color: '#134e4a' }],
     ['expo-location', { locationWhenInUsePermission: 'WashLink uses your location to help you pin where your vehicle is, or where you start work.' }],
     ['expo-image-picker', {
       photosPermission: 'WashLink uses your photos so you can choose a verification photo to send for review.',

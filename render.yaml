@@ -17,6 +17,9 @@ services:
         sync: false
       - key: VITE_SUPABASE_ANON_KEY
         sync: false
+      # Browser alerts (docs/b2c/PUSH_NOTIFICATIONS.md): the VAPID PUBLIC key only. Left empty, the site offers no browser alerts.
+      - key: VITE_WEB_PUSH_PUBLIC_KEY
+        sync: false
       - key: VITE_FEATURE_B2B
         value: "false"
       - key: VITE_FEATURE_B2C

@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { useMemo } from 'react'
+import { featureFlags } from '../../application/featureFlags'
 import { BrandMark } from '../design/ui'
 import { useAuthenticatedUser } from '../auth/AuthenticatedUserContext'
 import { createNotificationDependencies } from '../dependencyInjection/createNotificationDependencies'
@@ -21,6 +22,9 @@ export function AuthenticatedTopBar({
   const { authenticatedUser } = useAuthenticatedUser()
   const { notificationService } = useMemo(() => createNotificationDependencies(), [])
   const recipientIdentifier = authenticatedUser?.userIdentifier ?? null
+  // Only customers and washers have booking events that push (PUSH-1); shop and admin notifications stay in the app.
+  const hasBookingAlerts = featureFlags.isB2cEnabled
+    && (authenticatedUser?.role === 'customer' || authenticatedUser?.role === 'worker')
 
   return (
     <div
@@ -42,6 +46,7 @@ export function AuthenticatedTopBar({
           key={recipientIdentifier ?? 'signed-out'}
           notificationService={notificationService}
           recipientIdentifier={recipientIdentifier}
+          browserAlertsAccountIdentifier={hasBookingAlerts ? recipientIdentifier : null}
         />
         <UserAccountMenu />
       </div>

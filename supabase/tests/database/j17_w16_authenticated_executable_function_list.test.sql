@@ -3,7 +3,7 @@
 -- 155 rows: 152 non-trigger functions, the figure in FINAL_REVIEW, plus the three pre-workforce trigger functions
 -- (handle_new_user, set_booking_quote_from_shop_pricing, set_shop_pricing_updated_at). W15 and W16 added none. By design (R6) any new
 -- 33 B2C functions added at b2c, nine at B2C-7 (each reviewed, each with its own test in j19_b2c7_callable_function_authorization) and two at OP-1 (tested in j19_op1_operator_mode), eleven at MSG-1 (each checks the caller; tested in
--- j19_msg1_booking_messages). authenticated-executable function fails this file: update the list in the same increment, after checking the function is caller-scoped.
+-- j19_msg1_booking_messages), two at PUSH-1 (own browser only; tested in j19_psh1_push_delivery). authenticated-executable function fails this file: update the list in the same increment, after checking the function is caller-scoped.
 -- Local Docker stack only.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -152,8 +152,10 @@ record_certification_reassessment(uuid, boolean[], text, text, text)
 record_training_assessment(uuid, boolean[], text, text, text)
 record_training_attendance(uuid, uuid, text, text)
 register_device_push_token(text, text)
+register_web_push_subscription(text, text, text)
 release_service_booking(uuid, text)
 remove_device_push_token(text)
+remove_web_push_subscription(text)
 rename_owner_contract_template(uuid, text)
 render_contract_template_clause(text, jsonb)
 renew_certification(uuid, uuid, text)
