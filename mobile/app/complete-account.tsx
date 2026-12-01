@@ -1,9 +1,10 @@
-import { Redirect, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useState, type ReactElement } from 'react'
 import { accountSetupNameProblem, accountSetupPhoneProblem } from '@washlink/shared'
 import { api, errorMessage } from '../src/lib/api'
 import { useAuth } from '../src/lib/AuthProvider'
 import { featureFlags } from '../src/lib/featureFlags'
+import { RedirectReplacingHistory, replaceHistory } from '../src/lib/navigation'
 import { Body, Button, Choice, Field, Notice, Screen, Title } from '../src/ui'
 
 /**
@@ -20,7 +21,7 @@ export default function CompleteAccount(): ReactElement {
   const [error, setError] = useState<string | null>(null)
 
   if (session === null || isAccountSetupComplete) {
-    return <Redirect href="/" />
+    return <RedirectReplacingHistory href="/" />
   }
 
   const finish = async (): Promise<void> => {
@@ -37,7 +38,7 @@ export default function CompleteAccount(): ReactElement {
     try {
       await api.completeAccountSetup({ role, fullName, phoneNumber: phone })
       reloadProfile()
-      router.replace('/')
+      replaceHistory(router, '/')
     } catch (caught) {
       setError(errorMessage(caught))
       setIsBusy(false)

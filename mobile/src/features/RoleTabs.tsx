@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Redirect, Tabs } from 'expo-router'
 import type { ReactElement } from 'react'
 import { useAuth, type AccountRole } from '../lib/AuthProvider'
+import { roleTabsBackBehavior } from '../lib/navigation'
 import { colors } from '../ui'
 
 interface TabDefinition {
@@ -17,7 +18,7 @@ export function RoleTabs({ role, tabs }: { readonly role: AccountRole; readonly 
     return <Redirect href="/" />
   }
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.brand700, tabBarInactiveTintColor: colors.ink500 }}>
+    <Tabs backBehavior={roleTabsBackBehavior} screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.brand700, tabBarInactiveTintColor: colors.ink500 }}>
       {tabs.map((tab) => (
         <Tabs.Screen
           key={tab.name}

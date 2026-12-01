@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router'
 import type { ReactElement } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { useAuth } from '../src/lib/AuthProvider'
+import { RedirectReplacingHistory } from '../src/lib/navigation'
 import { Body, Button, colors, Screen } from '../src/ui'
 
 export default function Index(): ReactElement {
@@ -13,8 +14,10 @@ export default function Index(): ReactElement {
       </View>
     )
   }
+  // Signing in or out starts a new history, so Back never returns to the other side of it. Each role's home below keeps
+  // what is already there: a notification can open this screen over another one, and Back then returns to it.
   if (session === null) {
-    return <Redirect href="/sign-in" />
+    return <RedirectReplacingHistory href="/sign-in" />
   }
   if (profileError) {
     return (
@@ -27,7 +30,7 @@ export default function Index(): ReactElement {
   }
   // An account made with Google adds its phone number and account type once, before anything else.
   if (!isAccountSetupComplete) {
-    return <Redirect href="/complete-account" />
+    return <RedirectReplacingHistory href="/complete-account" />
   }
   if (role === 'worker') {
     return <Redirect href="/worker" />

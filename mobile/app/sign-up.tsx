@@ -3,6 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { supabase } from '../src/lib/api'
 import { GoogleSignInButton } from '../src/features/GoogleSignInButton'
 import { featureFlags } from '../src/lib/featureFlags'
+import { replaceHistory } from '../src/lib/navigation'
 import { Body, Button, Choice, Field, Notice, Screen, Title } from '../src/ui'
 
 export default function SignUp(): ReactElement {
@@ -32,7 +33,7 @@ export default function SignUp(): ReactElement {
     if (result.error) {
       setError('This account could not be created. The email may already be in use.')
     } else if (result.data.session) {
-      router.replace('/')
+      replaceHistory(router, '/')
     } else {
       setNotice('Check your email to confirm your account, then sign in.')
     }
@@ -43,7 +44,7 @@ export default function SignUp(): ReactElement {
       <Title>Create your account</Title>
       <GoogleSignInButton
         note="With Google, you add your phone number and account type in the next step."
-        onSignedIn={(): void => { router.replace('/') }}
+        onSignedIn={(): void => { replaceHistory(router, '/') }}
       />
       {featureFlags.isWasherSignUpEnabled ? (
         <>
@@ -61,7 +62,7 @@ export default function SignUp(): ReactElement {
       <Notice tone="error" message={error} />
       <Notice message={notice} />
       <Button label="Create account" isLoading={isBusy} onPress={(): void => void create()} />
-      <Button label="I already have an account" variant="ghost" onPress={(): void => { router.replace('/sign-in') }} />
+      <Button label="I already have an account" variant="ghost" onPress={(): void => { router.dismissTo('/sign-in') }} />
     </Screen>
   )
 }

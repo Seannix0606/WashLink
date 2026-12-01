@@ -1,6 +1,6 @@
 import * as Location from 'expo-location'
 import { useRouter } from 'expo-router'
-import { useEffect, useMemo, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react'
 import { ScrollView, View } from 'react-native'
 import {
   applyBookingPatch,
@@ -25,6 +25,7 @@ import {
 import { useUserId } from '../src/lib/AuthProvider'
 import { api, errorMessage } from '../src/lib/api'
 import { lookUpAddress, searchAddress } from '../src/lib/geocoding'
+import { useAndroidBack } from '../src/lib/navigation'
 import { Body, Button, Card, Choice, Field, Heading, Notice, Row, Screen, Title } from '../src/ui'
 import { PinMap } from '../src/ui/PinMap'
 
@@ -303,6 +304,16 @@ export default function BookingWizard(): ReactElement {
     draft, services, addons, customerId, update: (patch): void => { setDraft((current) => applyBookingPatch(current, patch)) },
   }
   const leave = (): void => { if (router.canGoBack()) { router.back() } else { router.replace('/') } }
+  // The steps share one screen, so Android Back (the button or the edge swipe) goes to the step before, like the Back
+  // button below, and leaves the booking only from the first step.
+  useAndroidBack(useCallback((): boolean => {
+    if (step === 0) {
+      return false
+    }
+    setProblem(null)
+    setStep(step - 1)
+    return true
+  }, [step]))
 
   return (
     <Screen>
@@ -313,7 +324,7 @@ export default function BookingWizard(): ReactElement {
       {stepProps !== null && step === 0 ? <StepWhere {...stepProps} /> : null}
       {stepProps !== null && step === 2 ? <StepService {...stepProps} /> : null}
       {stepProps !== null && step === 3 ? <StepVehicle {...stepProps} /> : null}
-      {stepProps !== null && step === 4 ? <StepReview {...stepProps} submissionKey={submissionKey} onEdit={setStep} onDone={(): void => { router.replace('/customer/bookings') }} /> : null}
+      {stepProps !== null && step === 4 ? <StepReview {...stepProps} submissionKey={submissionKey} onEdit={setStep} onDone={(): void => { router.dismissTo('/customer/bookings') }} /> : null}
       <Notice tone="error" message={problem} />
       {step < 4 ? (
         <View style={{ gap: 8 }}>

@@ -1,8 +1,9 @@
-import { Link, Redirect } from 'expo-router'
+import { Link } from 'expo-router'
 import { useState, type ReactElement } from 'react'
 import { supabase } from '../src/lib/api'
 import { GoogleSignInButton } from '../src/features/GoogleSignInButton'
 import { useAuth } from '../src/lib/AuthProvider'
+import { RedirectReplacingHistory } from '../src/lib/navigation'
 import { Body, Button, Field, Notice, Screen, Title } from '../src/ui'
 
 export default function SignIn(): ReactElement {
@@ -14,7 +15,7 @@ export default function SignIn(): ReactElement {
   const [notice, setNotice] = useState<string | null>(null)
 
   if (session !== null) {
-    return <Redirect href="/" />
+    return <RedirectReplacingHistory href="/" />
   }
 
   const signIn = async (): Promise<void> => {
